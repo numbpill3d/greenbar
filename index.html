@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  GREENBAR  //  /dev/lp0 — a printer nobody shut off
+  a single-file dot-matrix line-printer fanfold printout, as a whole website.
+  store-agnostic: NO hardcoded store/checkout. search "TODO(buyer)" to wire your links.
+  offline: no cdn, no webfonts, no external images. all texture is css/data-uri.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GREENBAR // lp0</title>
+<style>
+/* ============================= CONFIG LOOK ============================= */
+:root{
+  --paper:#ecebe1;      /* un-barred paper */
+  --bar:#cbe0c4;        /* pale greenbar stripe */
+  --ink:#17180f;        /* dot-matrix ink (near black, warm) */
+  --ink2:#454636;       /* weak/faded ink */
+  --stamp:#9c2f27;      /* faded red ribbon shift */
+  --hole:#f6f5ee;       /* sprocket hole fill */
+  --edge:#b9b8a7;       /* perforation / rule grey */
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:#d8d7c9;
+  color:var(--ink);
+  font-family:"Courier New",Courier,"Nimbus Mono",monospace;
+  font-size:15px;
+  line-height:1.5;
+  -webkit-text-size-adjust:100%;
+}
+/* the fanfold sheet — one long continuous form, centered */
+.form{
+  max-width:860px;
+  margin:0 auto;
+  background:
+    /* greenbar: flat hard-edged horizontal bands, every 3 lines ~66px */
+    repeating-linear-gradient(
+      to bottom,
+      var(--bar) 0, var(--bar) 66px,
+      var(--paper) 66px, var(--paper) 132px);
+  border-left:2px solid var(--edge);
+  border-right:2px solid var(--edge);
+  position:relative;
+  padding:0 46px;           /* room for sprocket margins */
+}
+/* sprocket-hole tractor margins down both edges — flat round holes, no blur */
+.form:before,.form:after{
+  content:"";position:absolute;top:0;bottom:0;width:30px;
+  background-color:#e3e2d6;
+  background-image:radial-gradient(circle at 15px 15px, var(--hole) 0 5px, transparent 6px);
+  background-size:30px 30px;
+  border-right:1px solid var(--edge);border-left:1px solid var(--edge);
+}
+.form:before{left:0;border-left:none}
+.form:after{right:0;border-right:none}
+
+/* a "page" of the fanfold, divided by a perforation crease */
+.page{padding:30px 6px 8px;position:relative}
+.page + .page{border-top:1px dashed var(--edge)}
+.page + .page:before{
+  content:"· · · · · · · ·  T E A R  H E R E  · · · · · · · ·";
+  position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  background:var(--paper);padding:0 8px;color:var(--edge);
+  font-size:10px;letter-spacing:.18em;white-space:nowrap;
+}
+
+/* ============================= PRINT LINES ============================= */
+/* each printed line pops in instantly (printers don't fade) */
+.pl{visibility:hidden}
+.pl.on{visibility:visible}
+.noprint .pl{visibility:visible}  /* no-js / reduced-motion: everything printed */
+
+/* ============================= BANNER PAGE ============================= */
+#bannerArt{
+  margin:0;white-space:pre;overflow-x:auto;overflow-y:hidden;
+  font-size:11px;line-height:1.02;color:var(--ink);
+  letter-spacing:0;font-weight:bold;
+}
+.jobcard{
+  border:2px solid var(--ink);border-style:double;
+  margin:14px 0 6px;padding:8px 10px;background:var(--paper);
+  font-size:13px;
+}
+.jobcard b{letter-spacing:.06em}
+.jobcard .row{display:flex;flex-wrap:wrap;gap:4px 22px}
+.jobcard .row span{white-space:nowrap}
+.stamp{
+  color:var(--stamp);border:2px solid var(--stamp);
+  display:inline-block;padding:1px 7px;transform:rotate(-4deg);
+  font-weight:bold;letter-spacing:.12em;margin-left:6px;
+}
+.barcode{height:26px;margin:6px 0 2px;
+  background:repeating-linear-gradient(90deg,
+    var(--ink) 0 2px, transparent 2px 4px,
+    var(--ink) 4px 5px, transparent 5px 9px,
+    var(--ink) 9px 12px, transparent 12px 13px);}
+
+/* ============================= HEADINGS ============================= */
+h2{
+  margin:4px 0 6px;font-size:19px;font-weight:bold;
+  letter-spacing:.02em;color:var(--ink);
+  border-bottom:1px solid var(--ink);padding-bottom:2px;
+}
+/* dot-matrix texture punched through the heading glyphs (guarded) */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  h2.dm{
+    color:transparent;-webkit-text-fill-color:transparent;
+    background-image:radial-gradient(circle, var(--ink) 0 42%, transparent 44%);
+    background-size:2.6px 2.6px;background-position:0 1px;
+    -webkit-background-clip:text;background-clip:text;
+  }
+}
+h2 small{font-size:11px;font-weight:normal;color:var(--ink2);letter-spacing:.14em}
+
+/* ============================= NAV / TOC ============================= */
+.toc{font-size:13px;margin:10px 0 2px}
+.toc b{display:block;margin-bottom:3px;letter-spacing:.1em}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--ink2)}
+.toc a:hover,.toc a:focus{background:var(--ink);color:var(--paper);border-bottom-color:var(--ink)}
+.toc .dots{color:var(--edge)}
+
+/* ============================= DIRECTORY MANIFEST ============================= */
+table.man{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}
+table.man th,table.man td{
+  text-align:left;padding:3px 8px;border-bottom:1px dotted var(--edge);
+  vertical-align:top;white-space:nowrap;
+}
+table.man th{border-bottom:1px solid var(--ink);letter-spacing:.08em;font-weight:bold}
+table.man td.nm{white-space:normal}
+table.man td.nm b{letter-spacing:.02em}
+table.man td.nm em{font-style:normal;color:var(--ink2);font-size:12px}
+.openbtn{
+  font-family:inherit;font-size:12px;cursor:pointer;
+  background:var(--paper);color:var(--ink);
+  border:2px solid var(--ink);border-style:outset;
+  padding:1px 8px;letter-spacing:.06em;
+}
+.openbtn:hover{background:var(--ink);color:var(--paper)}
+.openbtn:active{border-style:inset}
+
+/* ============================= COLOPHON ============================= */
+.colo p{margin:6px 0}
+.colo .sig{color:var(--ink2);font-size:12px;margin-top:10px}
+.fieldrule{border:0;border-top:1px dashed var(--edge);margin:10px 0}
+
+/* ============================= SPOOL (guestbook) ============================= */
+.spool{font-size:13px}
+.spoolform{border:2px solid var(--ink);border-style:inset;padding:8px;margin:6px 0;background:var(--paper)}
+.spoolform label{display:block;font-size:11px;letter-spacing:.1em;color:var(--ink2);margin-bottom:3px}
+.spoolform input,.spoolform textarea{
+  width:100%;font-family:inherit;font-size:13px;color:var(--ink);
+  background:#f6f5ee;border:1px solid var(--ink);padding:4px;resize:vertical;
+}
+.spoolform .mini{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.spoolform .mini input{width:auto;flex:1 1 140px;min-width:120px}
+.cc{font-size:11px;color:var(--ink2)}
+.printbtn{
+  font-family:inherit;font-size:13px;cursor:pointer;letter-spacing:.08em;
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-style:outset;
+  padding:3px 12px;
+}
+.printbtn:hover{background:var(--ink);color:var(--paper)}
+.printbtn:active{border-style:inset}
+.spoolrow{border-bottom:1px dotted var(--edge);padding:5px 2px}
+.spoolrow .who{font-weight:bold}
+.spoolrow .whn{font-size:11px;color:var(--ink2);float:right}
+.spoolrow .bdy{margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.spoolrow.keep{background:rgba(156,47,39,.09);border-left:3px solid var(--stamp);padding-left:8px}
+
+/* ============================= XREF / RING ============================= */
+.ring{font-size:13px;text-align:center;border:1px solid var(--ink);padding:8px;background:var(--paper);margin:6px 0}
+.ring a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--ink2);margin:0 6px}
+.ring a:hover{background:var(--ink);color:var(--paper)}
+.ring .big{font-weight:bold;letter-spacing:.1em}
+
+/* ============================= RIBBONS (88x31) ============================= */
+.ribbons{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.b31{width:88px;height:31px;border:1px solid var(--ink);font-size:9px;line-height:1.05;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  overflow:hidden;color:var(--paper);text-decoration:none;letter-spacing:.02em;padding:2px}
+.b31:hover{outline:1px dotted var(--ink)}
+.blink{animation:bk 1s steps(1) infinite}
+@keyframes bk{50%{opacity:.25}}
+
+/* ============================= CONTROL STRIP ============================= */
+#ctl{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:#2a2b22;color:#d8d7c9;border-top:2px solid #000;
+  font-size:12px;padding:4px 10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+}
+#ctl b{color:#cbe0c4;letter-spacing:.08em}
+#ctl button{
+  font-family:inherit;font-size:12px;cursor:pointer;
+  background:#45463a;color:#ecebe1;border:1px solid #000;border-style:outset;padding:1px 8px;
+}
+#ctl button:hover{background:#000;color:#cbe0c4}
+#odo{font-weight:bold;color:#cbe0c4}
+
+/* marquee errata strip */
+.errata{background:var(--ink);color:var(--paper);font-size:12px;padding:3px 0;overflow:hidden;white-space:nowrap;margin:8px 0;letter-spacing:.06em}
+.errata marquee{display:block}
+.errata.static{white-space:normal;padding:4px 10px}
+
+.ftr{font-size:12px;color:var(--ink2);text-align:center;padding:14px 4px 70px}
+.ftr .ff{color:var(--ink);font-weight:bold;letter-spacing:.3em}
+.deadnote{color:var(--stamp);font-size:12px}
+
+a.plainlink{color:var(--stamp);text-decoration:none;border-bottom:1px solid var(--stamp)}
+a.plainlink:hover{background:var(--stamp);color:var(--paper)}
+
+/* phone */
+@media (max-width:620px){
+  body{font-size:14px}
+  .form{padding:0 30px}
+  .form:before,.form:after{width:18px;background-size:18px 24px;background-image:radial-gradient(circle at 9px 12px,var(--hole) 0 3px,transparent 4px)}
+  #bannerArt{font-size:7px}
+  .jobcard .row{flex-direction:column;gap:2px}
+  table.man{table-layout:fixed}
+  table.man td,table.man th{white-space:normal;word-break:break-word}
+  table.man th:nth-child(3),table.man th:nth-child(4),
+  table.man td:nth-child(3),table.man td:nth-child(4){width:44px;font-size:11px;padding:3px 4px}
+  table.man th:last-child,table.man td:last-child{width:54px;padding:3px 4px}
+  .spoolrow .whn{float:none;display:block}
+}
+@media (prefers-reduced-motion:reduce){
+  .blink{animation:none}
+}
+</style>
+</head>
+<body class="noprint">
+
+<div class="form" id="form">
+
+  <!-- ===================== PAGE 1 : BANNER ===================== -->
+  <div class="page">
+    <pre id="bannerArt" class="pl on" aria-label="GREENBAR">GREENBAR</pre>
+    <div class="jobcard pl">
+      <div class="row">
+        <span><b>JOB:</b> <span id="jobName">DEADLETTER.PRN</span></span>
+        <span><b>DEV:</b> /dev/lp0</span>
+        <span><b>USER:</b> <span id="opName">voidrane</span></span>
+      </div>
+      <div class="row">
+        <span><b>QUEUED:</b> <span id="updated">----.--.--</span></span>
+        <span><b>FORMS:</b> <span id="formsHdr">----</span></span>
+        <span><b>MODE:</b> 80col draft <span class="stamp">UNDELIVERABLE</span></span>
+      </div>
+      <div class="barcode" aria-hidden="true"></div>
+      <div style="font-size:11px;color:var(--ink2);letter-spacing:.1em">*00110100*  RETURN TO SENDER  NO FORWARDING ADDRESS</div>
+    </div>
+    <p class="pl" style="margin:8px 0 2px">a printer nobody shut off. it has been feeding this form for years,
+      printing whatever was still in the buffer. none of it was meant to reach anyone.
+      you may read it. you may add a line to the spool. it will not stop.</p>
+
+    <div class="toc pl">
+      <b>-- CONTENTS ------------------------------------</b>
+      <a href="#h-dir">directory</a> <span class="dots">......</span>
+      <a href="#h-about">colophon</a> <span class="dots">.......</span>
+      <a href="#h-spool">the spool</a> <span class="dots">......</span>
+      <a href="#h-xref">cross-ref</a> <span class="dots">......</span>
+      <a href="#h-ribbons">ribbons</a>
+    </div>
+
+    <div class="errata" id="errata"><marquee scrollamount="4" behavior="scroll">
+      *** ERRATA: the paper tray was never refilled. these are carbon ghosts. ***
+      line feed stuck at 1991. *** if a link rings dead, the address was lost in sorting. ***
+      do not feed by hand. ***
+    </marquee></div>
+  </div>
+
+  <!-- ===================== PAGE 2 : DIRECTORY MANIFEST ===================== -->
+  <div class="page">
+    <h2 class="dm" id="h-dir">PRINT QUEUE &mdash; DIRECTORY LISTING</h2>
+    <p class="pl" style="font-size:12px;color:var(--ink2);margin:2px 0 6px">
+      every form below is a destination. [ OPEN ] releases the job. unassigned forms return to sender.</p>
+    <table class="man" id="manifest" aria-label="directory">
+      <thead class="pl"><tr><th>FORM</th><th>DESTINATION</th><th>SIZE</th><th>Q'D</th><th></th></tr></thead>
+      <tbody id="manBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ===================== PAGE 3 : COLOPHON ===================== -->
+  <div class="page colo">
+    <h2 class="dm" id="h-about">OPERATOR COLOPHON</h2>
+    <p class="pl">this spool is maintained &mdash; loosely, resentfully &mdash; by the operator listed on the banner.
+      the console log, the specimen counts, and the omens are produced on the same ribbon and are equally untrustworthy.</p>
+    <p class="pl">everything is set in the device font. there was no other font. the ribbon is low; the reds you see
+      were black once. where a form prints lighter, the hammer is worn, not the meaning.</p>
+    <hr class="fieldrule pl">
+    <p class="pl" style="font-size:12px">
+      <b>SET-UP:</b> continuous form, 66 lines/page, 6 lpi, tractor feed &nbsp;|&nbsp;
+      <b>RIBBON:</b> nylon, exhausted &nbsp;|&nbsp; <b>LAST SERVICE:</b> none on record</p>
+    <p class="sig pl">// operator reachable at &nbsp; <span id="mail"></span> &nbsp; (decode by hand; the printer can't do @)</p>
+  </div>
+
+  <!-- ===================== PAGE 4 : THE SPOOL (guestbook) ===================== -->
+  <div class="page spool">
+    <h2 class="dm" id="h-spool">THE SPOOL &mdash; APPEND A LINE</h2>
+    <p class="pl" style="font-size:12px;color:var(--ink2);margin:2px 0">
+      queue a job of your own. it prints to the bottom of the form and stays printed (locally). nothing is sent anywhere.</p>
+
+    <form class="spoolform pl" id="spoolForm" autocomplete="off">
+      <label for="spWho">SENDER (optional)</label>
+      <input id="spWho" maxlength="28" placeholder="a name, a handle, or leave blank">
+      <label for="spBody" style="margin-top:7px">LINE TO PRINT</label>
+      <textarea id="spBody" rows="3" maxlength="260" placeholder="say your piece. 260 chars of ribbon left."></textarea>
+      <div class="mini">
+        <span class="cc"><span id="spCount">0</span>/260</span>
+        <input id="spTag" maxlength="14" placeholder="file tag (opt)">
+        <button type="submit" class="printbtn">PRINT IT</button>
+      </div>
+    </form>
+
+    <div id="spoolList" aria-live="polite"></div>
+  </div>
+
+  <!-- ===================== PAGE 5 : CROSS-REF / RING ===================== -->
+  <div class="page">
+    <h2 class="dm" id="h-xref">CROSS-REFERENCE INDEX</h2>
+    <p class="pl" style="font-size:12px;color:var(--ink2);margin:2px 0 6px">see also, filed under the same dead-letter class:</p>
+    <div class="ring pl">
+      <div class="big">&laquo; THE RETURNED-MAIL RING &raquo;</div>
+      <div style="margin-top:6px">
+        <a href="#" id="ringPrev">[ prev form ]</a>
+        <a href="#" id="ringRand">[ pull a random ]</a>
+        <a href="#" id="ringNext">[ next form ]</a>
+      </div>
+      <div style="margin-top:6px;font-size:11px;color:var(--ink2)">member #0017 &mdash; join by printing your own banner page</div>
+    </div>
+  </div>
+
+  <!-- ===================== PAGE 6 : RIBBONS ===================== -->
+  <div class="page">
+    <h2 class="dm" id="h-ribbons">RIBBON TRADE &mdash; 88x31</h2>
+    <p class="pl" style="font-size:12px;color:var(--ink2);margin:2px 0 6px">buttons printed on the same exhausted ribbon. take one, link back, feed the loop.</p>
+    <div class="ribbons pl" id="ribbons"></div>
+
+    <div class="ftr">
+      <p class="ff">^L  FORM FEED  ^L</p>
+      <p>END OF JOB &mdash; <span id="formsFtr">----</span> forms printed &mdash; nothing was delivered<br>
+      best printed on an Epson LX-80 at 80 columns &middot; last queued <span id="updated2">----.--.--</span><br>
+      <a href="#" id="ejectLink" class="plainlink">[ feed a blank page ]</a></p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== PRINTER CONTROL STRIP ===================== -->
+<div id="ctl" role="group" aria-label="printer controls">
+  <b>lp0</b>
+  <span>status: <span id="stat">PRINTING…</span></span>
+  <span>forms: <span id="odo">0000</span></span>
+  <button id="btnSkip" type="button">SKIP PRINT</button>
+  <button id="btnChatter" type="button" aria-pressed="false">CHATTER: OFF</button>
+  <button id="btnFeed" type="button">FORM FEED</button>
+</div>
+
+<script>
+"use strict";
+/* ========================= CONFIG — wire your links here ========================= */
+var CONFIG = {
+  operator : "voidrane",
+  jobName  : "DEADLETTER.PRN",
+  updated  : "2026.12.09",
+  mailUser : "lp0",            // mail shown as  lp0 [at] (host) [dot] (tld)
+  mailHost : "greenbar",
+  mailTld  : "null",
+  // directory / link manifest. url:"#" prints a dead-letter bark. TODO(buyer): set real urls.
+  links: [
+    {form:"001", name:"index of works",     note:"the main shelf", size:"44K", date:"2004.03", url:"#"},   // TODO(buyer)
+    {form:"002", name:"written / longform",  note:"things set in full justification", size:"18K", date:"2005.11", url:"#"}, // TODO(buyer)
+    {form:"003", name:"gallery / plates",    note:"dithered, do not steal", size:"91K", date:"2003.07", url:"#"}, // TODO(buyer)
+    {form:"004", name:"downloads / spool",   note:"take what prints", size:"7K",  date:"2006.01", url:"#"},  // TODO(buyer)
+    {form:"005", name:"guestbook (older)",   note:"pre-fire signatures", size:"3K",  date:"2002.09", url:"#"}, // TODO(buyer)
+    {form:"006", name:"elsewhere",           note:"forwarding addresses, mostly dead", size:"1K", date:"2001.12", url:"#"} // TODO(buyer)
+  ],
+  ring: { prev:"#", next:"#", random:"#" },   // TODO(buyer): webring urls
+  // affiliate ribbons. url:"#" barks. TODO(buyer): set real urls + swap labels.
+  ribbons: [
+    {t:"LP0 // greenbar", bg:"#17180f", fg:"#cbe0c4", blink:false, url:"#"},
+    {t:"RETURN TO\nSENDER", bg:"#9c2f27", fg:"#ecebe1", blink:true, url:"#"},
+    {t:"80 COLS\nOR DEATH", bg:"#454636", fg:"#ecebe1", blink:false, url:"#"},
+    {t:"this site\nchatters", bg:"#2a2b22", fg:"#cbe0c4", blink:false, url:"#"},
+    {t:"NO AI\nNO TRACE", bg:"#17180f", fg:"#ecebe1", blink:true, url:"#"},
+    {t:"fed by\nhand (no)", bg:"#cbe0c4", fg:"#17180f", blink:false, url:"#"},
+    {t:"dead\nletter\noffice", bg:"#9c2f27", fg:"#ecebe1", blink:false, url:"#"},
+    {t:"tractor\nfeed gang", bg:"#454636", fg:"#cbe0c4", blink:false, url:"#"}
+  ]
+};
+
+/* ========================= tiny helpers ========================= */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var RM = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ========================= ASCII banner (generated, not hand-typed) ========================= */
+(function(){
+  var F = {
+    G:[" ### ","#    ","# ## ","#  # "," ### "],
+    R:["#### ","#   #","#### ","#  # ","#   #"],
+    E:["#####","#    ","#### ","#    ","#####"],
+    N:["#   #","##  #","# # #","#  ##","#   #"],
+    B:["#### ","#   #","#### ","#   #","#### "],
+    A:[" ### ","#   #","#####","#   #","#   #"],
+    " ":["  ","  ","  ","  ","  "]
+  };
+  var word = "GREENBAR", rows=["","","","",""];
+  for(var i=0;i<word.length;i++){
+    var g = F[word[i]]||F[" "];
+    for(var r=0;r<5;r++){ rows[r]+= g[r] + " "; }
+  }
+  try{ $("bannerArt").textContent = rows.join("\n"); }catch(e){}
+})();
+
+/* ========================= fill banner meta + mail ========================= */
+$("jobName").textContent = CONFIG.jobName;
+$("opName").textContent  = CONFIG.operator;
+$("updated").textContent = CONFIG.updated;
+$("updated2").textContent= CONFIG.updated;
+$("mail").innerHTML = esc(CONFIG.mailUser)+' <b>[at]</b> '+esc(CONFIG.mailHost)+' <b>[dot]</b> '+esc(CONFIG.mailTld);
+
+/* ========================= odometer (forms printed), seeded + LS ========================= */
+var ODO_KEY="greenbar.forms", base=2133, n;
+try{ n=parseInt(localStorage.getItem(ODO_KEY),10); }catch(e){ n=NaN; }
+if(!(n>=base)) n=base;
+n+=1;
+try{ localStorage.setItem(ODO_KEY,String(n)); }catch(e){}
+var forms4=("0000"+n).slice(-4), forms=String(n);
+$("odo").textContent=forms4;
+$("formsHdr").textContent=forms;
+$("formsFtr").textContent=forms;
+
+/* ========================= directory manifest ========================= */
+(function(){
+  var html="";
+  CONFIG.links.forEach(function(L){
+    html+='<tr class="pl"><td>'+esc(L.form)+'</td>'+
+      '<td class="nm"><b>'+esc(L.name)+'</b><br><em>'+esc(L.note)+'</em></td>'+
+      '<td>'+esc(L.size)+'</td><td>'+esc(L.date)+'</td>'+
+      '<td><button class="openbtn" data-url="'+esc(L.url)+'">OPEN</button></td></tr>';
+  });
+  $("manBody").innerHTML=html;
+  $("manBody").addEventListener("click",function(e){
+    var b=e.target.closest(".openbtn"); if(!b)return;
+    var u=b.getAttribute("data-url");
+    if(!u||u==="#"){ bark(b,"form unassigned — returned to sender"); return; }
+    window.open(u,"_blank","noopener");
+  });
+})();
+function bark(el,msg){
+  var old=el.textContent, c=el.style.color;
+  el.textContent=msg; el.style.color="var(--stamp)"; el.disabled=true;
+  setTimeout(function(){el.textContent=old;el.style.color=c;el.disabled=false;},1600);
+}
+
+/* ========================= ribbons ========================= */
+(function(){
+  var html="";
+  CONFIG.ribbons.forEach(function(R){
+    html+='<a class="b31'+(R.blink?' blink':'')+'" href="'+esc(R.url)+'"'+
+      ' data-dead="'+(R.url==="#"?"1":"0")+'"'+
+      ' style="background:'+esc(R.bg)+';color:'+esc(R.fg)+'">'+esc(R.t).replace(/\n/g,"<br>")+'</a>';
+  });
+  $("ribbons").innerHTML=html;
+  $("ribbons").addEventListener("click",function(e){
+    var a=e.target.closest(".b31"); if(!a)return;
+    if(a.getAttribute("data-dead")==="1"){ e.preventDefault(); flash(a); }
+  });
+  function flash(a){var o=a.style.outline;a.style.outline="2px dotted var(--stamp)";
+    setTimeout(function(){a.style.outline=o;},700);}
+})();
+
+/* ========================= ring ========================= */
+function ringGo(url){ if(!url||url==="#"){ return false;} window.open(url,"_blank","noopener"); return true;}
+$("ringPrev").addEventListener("click",function(e){e.preventDefault(); if(!ringGo(CONFIG.ring.prev)) deadRing(this);});
+$("ringNext").addEventListener("click",function(e){e.preventDefault(); if(!ringGo(CONFIG.ring.next)) deadRing(this);});
+$("ringRand").addEventListener("click",function(e){e.preventDefault(); if(!ringGo(CONFIG.ring.random)) deadRing(this);});
+function deadRing(a){var o=a.textContent;a.textContent="[ the ring unspooled ]";
+  setTimeout(function(){a.textContent=o;},1500);}
+
+/* ========================= THE SPOOL (guestbook): in-mem source + LS mirror ========================= */
+var SP_KEY="greenbar.spool";
+var seeded=[
+  {who:"the operator", tag:"NOTICE", t:"if you are reading this the printer is still on. i am not. leave the paper where it falls.", when:"2009.04.11", keep:true},
+  {who:"hex_offering", tag:"re:", t:"found this chattering in an empty office. took a photo. didn't take the paper. felt rude.", when:"2013.08.02"},
+  {who:"", tag:"anon", t:"fed it a fresh ribbon once. it printed the same line it was already printing. put the old ribbon back.", when:"2017.01.19"}
+];
+var spool=[];
+(function(){
+  var saved=null;
+  try{ saved=JSON.parse(localStorage.getItem(SP_KEY)); }catch(e){}
+  spool = seeded.concat(Array.isArray(saved)?saved:[]);
+  renderSpool();
+})();
+function renderSpool(){
+  var html="";
+  spool.forEach(function(s){
+    html+='<div class="spoolrow'+(s.keep?' keep':'')+'">'+
+      '<span class="who">'+(s.who?esc(s.who):'(unsigned)')+'</span>'+
+      (s.tag?' <span style="color:var(--ink2);font-size:11px">&lt;'+esc(s.tag)+'&gt;</span>':'')+
+      '<span class="whn">'+esc(s.when)+'</span>'+
+      '<div class="bdy">'+esc(s.t)+'</div></div>';
+  });
+  $("spoolList").innerHTML=html;
+}
+$("spBody").addEventListener("input",function(){ $("spCount").textContent=this.value.length; });
+$("spoolForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var body=$("spBody").value.trim();
+  if(!body) return;
+  var rec={
+    who:$("spWho").value.trim().slice(0,28),
+    tag:$("spTag").value.trim().slice(0,14),
+    t:body.slice(0,260),
+    when:CONFIG.updated
+  };
+  spool.push(rec);
+  // mirror only the visitor-added tail (not the hardcoded seeds)
+  try{ localStorage.setItem(SP_KEY, JSON.stringify(spool.slice(seeded.length))); }catch(e){}
+  renderSpool();
+  $("spBody").value=""; $("spWho").value=""; $("spTag").value=""; $("spCount").textContent="0";
+  // print just the new line (chatter if on)
+  var rows=$("spoolList").children;
+  var last=rows[rows.length-1];
+  if(last){ last.style.visibility="hidden"; chatterLine(last); last.scrollIntoView({block:"center"}); }
+});
+function chatterLine(el){
+  // reveal instantly (printer pop); tick if chatter enabled
+  el.style.visibility="visible";
+  if(sndOn) tick();
+}
+
+/* ========================= muted WebAudio dot-matrix chatter (gated) ========================= */
+var AC=null, sndOn=false;
+function ensureAC(){ if(AC)return; try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+function tick(){
+  if(!AC) return;
+  try{
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type="square"; o.frequency.value=90+Math.random()*40;
+    g.gain.value=0.0001;
+    o.connect(g); g.connect(AC.destination);
+    var t=AC.currentTime;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.03,t+0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+    o.start(t); o.stop(t+0.05);
+  }catch(e){}
+}
+$("btnChatter").addEventListener("click",function(){
+  sndOn=!sndOn;
+  if(sndOn){ ensureAC(); if(AC&&AC.state==="suspended"){try{AC.resume();}catch(e){}} }
+  this.textContent="CHATTER: "+(sndOn?"ON":"OFF");
+  this.setAttribute("aria-pressed", sndOn?"true":"false");
+});
+
+/* ========================= PRINT ENGINE: reveal lines like a line printer ========================= */
+var lines=[].slice.call(document.querySelectorAll(".pl"));
+var printing=false, pIdx=0, pTimer=null, fellBack=false;
+
+function startPrint(){
+  if(RM){ finishPrint(true); return; }        // reduced motion: everything already printed
+  document.body.classList.remove("noprint");  // hide all .pl, reveal sequentially
+  lines.forEach(function(l){ l.classList.remove("on"); });
+  printing=true; pIdx=0;
+  $("stat").textContent="PRINTING…";
+  step();
+  // hard fallback: no matter what, fully print within 7s
+  setTimeout(function(){ if(printing){ fellBack=true; finishPrint(false); } }, 7000);
+}
+function step(){
+  if(!printing) return;
+  if(pIdx>=lines.length){ finishPrint(false); return; }
+  lines[pIdx].classList.add("on");
+  if(sndOn) tick();
+  pIdx++;
+  pTimer=setTimeout(step, 42);
+}
+function finishPrint(instant){
+  printing=false;
+  if(pTimer){ clearTimeout(pTimer); pTimer=null; }
+  lines.forEach(function(l){ l.classList.add("on"); });
+  $("stat").textContent="READY";
+}
+$("btnSkip").addEventListener("click",function(){ if(printing) finishPrint(true); });
+
+/* FORM FEED / eject: append a fresh perforated blank page and scroll to it */
+function feed(){
+  var pg=document.createElement("div");
+  pg.className="page";
+  pg.innerHTML='<pre class="pl on" style="color:var(--ink2);font-size:12px;white-space:pre-wrap">'+
+    '[ ^L form feed ]\n\nblank form ejected. '+new Date().toISOString().slice(0,10).replace(/-/g,".")+
+    '\nthe tray is empty; this page is the last of the ream.\nnothing follows. the printer does not know that.'+
+    '</pre>';
+  $("form").appendChild(pg);
+  pg.scrollIntoView({behavior: RM?"auto":"smooth", block:"start"});
+  if(sndOn){ tick(); setTimeout(tick,60); setTimeout(tick,120); }
+}
+$("btnFeed").addEventListener("click",feed);
+$("ejectLink").addEventListener("click",function(e){ e.preventDefault(); feed(); });
+
+/* go */
+if(RM){
+  /* reduced motion: no sweep — everything is already printed. keep the noprint
+     class (so .noprint .pl stays visible) AND flip every line on, belt + braces. */
+  lines.forEach(function(l){ l.classList.add("on"); });
+  $("stat").textContent="READY";
+} else {
+  startPrint();
+}
+</script>
+</body>
+</html>
